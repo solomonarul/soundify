@@ -22,12 +22,13 @@ export default class Soundify extends Plugin {
 
 	ensure_sound_loaded(sound: string): void {
 		const updateAudio = (setting: SoundSetting) => {
-			this.sounds[sound] = setting.getPath() != ""
-				? new AudioElement(
-						this.file.getLocalResource(setting.getPath()),
-						setting.data.volume,
-					)
-				: null;
+			this.sounds[sound] =
+				setting.getPath() != ""
+					? new AudioElement(
+							this.file.getLocalResource(setting.getPath()),
+							setting.data.volume,
+						)
+					: null;
 		};
 
 		const setting = this.settings.sounds[sound];
@@ -36,8 +37,7 @@ export default class Soundify extends Plugin {
 	}
 
 	async ensure_folder_exists(path: string): Promise<void> {
-		if (!(await this.file.exists(path)))
-			await this.file.folderCreate(path);
+		if (!(await this.file.exists(path))) await this.file.folderCreate(path);
 	}
 
 	async unarchive_media(path: string) {
@@ -47,10 +47,9 @@ export default class Soundify extends Plugin {
 	async onload() {
 		const mediaPath = this.file.getLocalPath("media");
 
-		if(await this.file.exists(this.file.getLocalPath("media.zip")))
-		{
+		if (await this.file.exists(this.file.getLocalPath("media.zip"))) {
 			const zipPath = this.file.getLocalPath("media.zip");
-			
+
 			const hashPath: string = mediaPath + "/.hash";
 			const readHash: string | null = await this.file.readString(hashPath);
 			const zipHash: string = await this.file.fileFingerprint(zipPath);
@@ -60,10 +59,7 @@ export default class Soundify extends Plugin {
 				await this.unarchive_media("media.zip");
 				await this.file.writeString(hashPath, zipHash);
 			}
-		}
-		else
-			await this.ensure_folder_exists(mediaPath);
-
+		} else await this.ensure_folder_exists(mediaPath);
 
 		await this.ensure_folder_exists(`${mediaPath}/checkbox_on`);
 		await this.ensure_folder_exists(`${mediaPath}/checkbox_off`);
@@ -180,23 +176,28 @@ export default class Soundify extends Plugin {
 	}
 
 	private attachCheckboxListeners() {
-		document.querySelectorAll(".metadata-input-checkbox").forEach((checkbox) => {
-			const el = checkbox as HTMLInputElement & { _soundHandler?: EventListener };
+		const attachCheckboxSound = (checkboxes: NodeListOf<HTMLInputElement>) => {
+			checkboxes.forEach((checkbox) => {
+				const el = checkbox as HTMLInputElement & { _soundHandler?: EventListener };
 
-			if (el._soundHandler) el.removeEventListener("click", el._soundHandler);
+				if (el._soundHandler) el.removeEventListener("click", el._soundHandler);
 
-			el._soundHandler = () => {
-				const soundKey = el.checked ? "checkbox_on" : "checkbox_off";
-				const sound = this.sounds[soundKey];
+				el._soundHandler = () => {
+					const soundKey = el.checked ? "checkbox_on" : "checkbox_off";
+					const sound = this.sounds[soundKey];
 
-				if (sound) {
-					sound.setPosition(0);
-					sound.setVolume(this.settings.sounds[soundKey].data.volume);
-					sound.play();
-				}
-			};
+					if (sound) {
+						sound.setPosition(0);
+						sound.setVolume(this.settings.sounds[soundKey].data.volume);
+						sound.play();
+					}
+				};
 
-			el.addEventListener("click", el._soundHandler);
-		});
+				el.addEventListener("click", el._soundHandler);
+			});
+		};
+
+		attachCheckboxSound(document.querySelectorAll(".metadata-input-checkbox"));
+		attachCheckboxSound(document.querySelectorAll(".task-list-item-checkbox"));
 	}
 }

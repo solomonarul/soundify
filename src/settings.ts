@@ -70,8 +70,7 @@ export class SoundSetting extends Listening<SoundSetting> {
 	}
 
 	getPath(): string {
-		if(this.data.path == "")
-			return "";
+		if (this.data.path == "") return "";
 		return `${this.mediaFolder}/${this.data.path}`;
 	}
 }
